@@ -10,6 +10,7 @@ main{max-width:1100px}.kisi{display:grid;grid-template-columns:repeat(auto-fit,m
 .gulir{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--g);padding:6px 8px;text-align:left;white-space:nowrap}th{background:#EEEAFE}
 td button{min-height:36px;padding:4px 10px;font-size:13px}dialog{border:0;border-radius:14px;max-width:720px;width:94%;padding:14px}#galeri img{width:100%;border-radius:10px}
 .cetak{display:none}
+.pilihan{display:flex;flex-direction:column;gap:6px;margin-top:4px}.pilihan button{text-align:left;overflow-wrap:anywhere}
 @media print{body{background:#fff}.tanpa-cetak,dialog,#pesan{display:none!important}.cetak{display:block}.kartu{border:0;padding:0}th,td{white-space:normal;font-size:10px;padding:3px}main{max-width:none;padding:0}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 landscape;margin:12mm}}
 </style>
 </head>
@@ -19,7 +20,7 @@ td button{min-height:36px;padding:4px 10px;font-size:13px}dialog{border:0;border
 <div class="kartu kisi tanpa-cetak">
   <label>Kode akses kantor<input id="kode" type="password"></label>
   <label>Nama petugas kantor (verifikator)<input id="verifikator"></label>
-  <label>Periode<select id="periode"></select></label>
+  <div><div class="kecil">Periode (klik untuk memilih)</div><div id="daftarPeriode" class="pilihan" role="status">Isi kode akses kantor, lalu tekan Muat / segarkan data.</div></div>
   <button class="ungu" id="muat">Muat / segarkan data</button>
 </div>
 <div id="rekap"></div>

@@ -7,13 +7,19 @@ async function jalankan(tombol, f) { if (tombol) tombol.disabled = true; try { a
 try { el('verifikator').value = localStorage.getItem('verifikator') || ''; el('kode').value = sessionStorage.getItem('kode') || ''; } catch (e) {}
 
 async function muat(id) {
-  R = await server('rekap', { id: id || '' });
+  const d = el('daftarPeriode');
+  d.textContent = 'Memuat…';
+  try { R = await server('rekap', { id: id || '' }); }
+  catch (e) { d.innerHTML = `<div class="awas">Gagal memuat: ${esc(e.message)}</div>`; throw e; }
   try { sessionStorage.setItem('kode', el('kode').value); localStorage.setItem('verifikator', el('verifikator').value); } catch (e) {}
-  el('periode').innerHTML = R.daftar.map(p => `<option value="${esc(p.id)}" ${p.id === R.periode?.id ? 'selected' : ''}>${esc(p.nama)}${p.aktif ? ' (aktif)' : ''}</option>`).join('') || '<option value="">Belum ada periode</option>';
+  d.innerHTML = R.daftar.map(p => {
+    const pilih = p.id === R.periode?.id;
+    return `<button class="${pilih ? 'ungu' : ''}" aria-pressed="${pilih}" data-periode="${esc(p.id)}">${pilih ? '✓ ' : ''}${esc(p.nama)}${p.aktif ? ' (aktif)' : ''}</button>`;
+  }).join('') || '<div class="info">Belum ada periode. Unggah KMZ di bawah, lalu terbitkan.</div>';
+  d.querySelectorAll('[data-periode]').forEach(x => x.onclick = () => jalankan(x, () => muat(x.dataset.periode)));
   gambar_rekap();
 }
-el('muat').onclick = e => jalankan(e.target, () => muat(el('periode').value));
-el('periode').onchange = () => jalankan(null, () => muat(el('periode').value));
+el('muat').onclick = e => jalankan(e.target, () => muat(R?.periode?.id));
 
 // hasil terbaru per PU
 function terbaru() {
