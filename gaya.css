@@ -1,0 +1,25 @@
+:root{--p:#4B2BD6;--o:#C2410C;--t:#17142B;--m:#55516B;--g:#E3E0F0;--bg:#F7F6FD}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 'Plus Jakarta Sans',system-ui,sans-serif}
+header{background:var(--p);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+header img{width:46px;height:46px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
+header b{display:block;font-size:17px}header span{font-size:13px}
+main{padding:12px;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+.kartu{background:#fff;border:1px solid var(--g);border-radius:14px;padding:12px}
+.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button,.tombol{font:700 15px/1.2 inherit;font-family:inherit;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--g);background:#fff;color:var(--t);cursor:pointer;touch-action:manipulation}
+button.utama{background:var(--o);border-color:var(--o);color:#fff}button.ungu{background:var(--p);border-color:var(--p);color:#fff}
+button:disabled{background:#D6D3E4;border-color:#D6D3E4;color:#3F3B55;cursor:default}
+input,select,textarea{font:inherit;width:100%;min-height:44px;padding:8px 12px;border:1px solid #C9C5DA;border-radius:10px;background:#fff;color:var(--t)}
+label{font-size:13px;color:var(--m);display:flex;flex-direction:column;gap:4px}
+.kecil{font-size:12px;color:var(--m)}.besar{font-size:26px;font-weight:800}
+.info{background:#E0E9FF;border-radius:10px;padding:10px 12px}.awas{background:#FFEAD5;color:#7C2D12;border-radius:10px;padding:10px 12px}
+.peta{width:100%;background:#fff;border:1px solid var(--g);border-radius:14px;display:block}
+.hitung{background:#fff;border:2px solid var(--w);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.hitung .plus{height:84px;font-size:44px;background:var(--w);border-color:var(--w);color:#fff}
+.hitung .minus{height:54px;font-size:34px;border:2px solid var(--w);color:var(--w)}
+.hitung .kam{border:2px solid var(--w);color:var(--w);font-size:13px}
+.hitung output{font-size:30px;font-weight:800;color:var(--w)}
+.mini{display:flex;gap:4px;flex-wrap:wrap}.mini button{padding:0;width:44px;height:44px;min-height:0;overflow:hidden}.mini img{width:100%;height:100%;object-fit:cover;display:block}
+#pesan{position:fixed;left:16px;right:16px;bottom:16px;max-width:480px;margin:0 auto;background:var(--t);color:#fff;border-radius:12px;padding:14px;text-align:center;font-weight:700;z-index:9}
