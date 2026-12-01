@@ -146,8 +146,104 @@ async function panggil_server(aksi, kode, isi = {}) {
   } finally { clearTimeout(waktu); }
 }
 
-/* Peta SVG tanpa internet */
-function gambar_peta({ poligon, titik, selesai = new Set(), tujuan = '', posisi = null, dekat = false, lebar = 360, tinggi = 330 }) {
+/* Peta satelit (Leaflet). Bila pustaka belum termuat, dipakai peta garis (SVG). */
+const ALAMAT_LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+const antrean_peta = new Map(), simpanan_peta = {};
+let nomor_peta = 0;
+
+function gambar_peta(opsi) {
+  const id = ++nomor_peta;
+  antrean_peta.set(String(id), opsi);
+  // tombol tersembunyi: ketukan pada titik di peta diteruskan ke sini
+  return `<div class="wadah-peta" data-peta="${id}">${opsi.titik.map(t => `<span hidden data-pu="${esc(t.pu)}"></span>`).join('')}</div>`;
+}
+
+function pasang_peta() {
+  document.querySelectorAll('.wadah-peta').forEach(w => {
+    w._opsi = w._opsi || antrean_peta.get(w.dataset.peta);
+    antrean_peta.delete(w.dataset.peta);
+    if (!w._opsi) return;
+    const garis = w.querySelector(':scope > svg');
+    if (window.L) {
+      if (w.querySelector(':scope > .peta')) return;
+      garis?.remove(); pasang_satelit(w, w._opsi);
+    } else if (!garis) {
+      w.insertAdjacentHTML('beforeend', gambar_peta_garis(w._opsi));
+      w.onclick = e => { const g = e.target.closest('g[data-pu]'); if (g) pilih_titik(w, g.dataset.pu); };
+    }
+  });
+}
+function pilih_titik(wadah, pu) { [...wadah.querySelectorAll(':scope > span[data-pu]')].find(s => s.dataset.pu === pu)?.click(); }
+
+function pasang_satelit(wadah, { poligon, titik, selesai = new Set(), tujuan = '', posisi = null, dekat = false, lebar = 360, tinggi = 330 }) {
+  // peta yang sama dipakai ulang agar geseran dan zoom tidak hilang saat layar digambar ulang
+  const kunci = [titik.length === 1 ? titik[0].pu : titik[0]?.jenis || poligon[0]?.jenis, titik.length, tinggi].join('|');
+  const daftar = simpanan_peta[kunci] = simpanan_peta[kunci] || [];
+  let p = daftar.find(x => !x.node.isConnected);
+  if (!p) {
+    const node = document.createElement('div');
+    node.className = 'peta'; node.style.aspectRatio = lebar + ' / ' + tinggi;
+    wadah.appendChild(node);
+    const ubin = (url, kredit, asli) => L.tileLayer(url, { attribution: kredit, maxNativeZoom: asli, maxZoom: 20, crossOrigin: 'anonymous' });
+    const satelit = ubin('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Citra &copy; Esri', 18);
+    const jalan = ubin('https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; OpenStreetMap', 19);
+    const peta = L.map(node, { layers: [satelit], maxZoom: 20, zoomSnap: .25 });
+    L.control.layers({ 'Satelit': satelit, 'Peta jalan': jalan }, null, { collapsed: false }).addTo(peta);
+    L.control.scale({ imperial: false }).addTo(peta);
+    p = { node, peta, lapis: L.layerGroup().addTo(peta), tanda: '', pos: null };
+    daftar.push(p);
+  } else wadah.appendChild(p.node);
+  const peta = p.peta;
+  peta.invalidateSize({ animate: false });
+
+  const t = titik.find(x => x.pu === tujuan);
+  const batas = [...poligon.flatMap(pg => pg.ring[0].map(c => [c[1], c[0]])), ...titik.map(x => [x.lat, x.lon])];
+  const dekatkan = dekat && posisi;
+  const dasar = dekatkan ? 'dekat|' + tujuan : 'areal|' + (batas.length ? L.latLngBounds(batas).toBBoxString() : '') + '|' + !!posisi;
+  const pindah = dekatkan && p.pos && jarak_meter(p.pos, posisi) > 8;
+  if (p.tanda !== dasar || pindah) {
+    let lihat = batas;
+    if (dekatkan) lihat = [[posisi.lat, posisi.lon], t ? [t.lat, t.lon] : [posisi.lat, posisi.lon]];
+    else if (posisi && batas.length && jarak_meter(posisi, { lat: batas[0][0], lon: batas[0][1] }) < 3000) lihat = [...batas, [posisi.lat, posisi.lon]];
+    if (lihat.length) peta.fitBounds(lihat, { padding: [28, 28], maxZoom: 19, animate: false });
+    p.tanda = dasar; p.pos = posisi ? { ...posisi } : null;
+  }
+
+  p.lapis.clearLayers();
+  poligon.forEach(pg => L.polygon(pg.ring.map(r => r.map(c => [c[1], c[0]])), { color: '#FFD60A', weight: 2.5, fillOpacity: .12, interactive: false }).addTo(p.lapis));
+  if (posisi && t) {
+    const garis = [[posisi.lat, posisi.lon], [t.lat, t.lon]];
+    L.polyline(garis, { color: '#fff', weight: 6, interactive: false }).addTo(p.lapis);
+    L.polyline(garis, { color: '#C2410C', weight: 3, dashArray: '7 6', interactive: false }).addTo(p.lapis);
+  }
+  titik.forEach(x => {
+    const pilih = x.pu === tujuan, ukuran = pilih ? 30 : 22;
+    L.marker([x.lat, x.lon], { zIndexOffset: pilih ? 1000 : 0, title: x.pu, icon: L.divIcon({
+      className: 'tanda-pu' + (pilih ? ' pilih' : selesai.has(x.pu) ? ' sudah' : ''), html: String(Number(x.pu.split('-')[1])), iconSize: [ukuran, ukuran] }) })
+      .on('click', () => pilih_titik(p.node.parentElement, x.pu)).addTo(p.lapis);
+  });
+  if (posisi) {
+    if (posisi.akurasi) L.circle([posisi.lat, posisi.lon], { radius: posisi.akurasi, color: '#38BDF8', weight: 1, fillOpacity: .18, interactive: false }).addTo(p.lapis);
+    L.circleMarker([posisi.lat, posisi.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#0284C7', fillOpacity: 1, interactive: false }).addTo(p.lapis);
+  }
+}
+
+(function siapkan_peta_satelit() {
+  document.head.insertAdjacentHTML('beforeend', `<style>.wadah-peta{position:relative;z-index:0;isolation:isolate}div.peta{overflow:hidden}div.peta.leaflet-container{background:#334155}.leaflet-control-layers label{display:block;color:#17142B;font-size:12px;padding:3px 0}.leaflet-control-layers input{width:auto;min-height:0;padding:0;margin:0 6px 0 0}
+.tanda-pu{display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid #4B2BD6;color:#17142B;font:800 11px system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+.tanda-pu.sudah{background:#4B2BD6;color:#fff;border-color:#fff}.tanda-pu.pilih{background:#C2410C;color:#fff;border-color:#fff;font-size:13px}</style>`);
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', crossOrigin: 'anonymous', href: ALAMAT_LEAFLET + 'leaflet.css' });
+  const js = Object.assign(document.createElement('script'), { crossOrigin: 'anonymous', src: ALAMAT_LEAFLET + 'leaflet.js' });
+  let siap = 0;
+  css.onload = js.onload = () => { if (++siap === 2) pasang_peta(); };
+  css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+  js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+  document.head.append(css, js);
+  new MutationObserver(() => { if (antrean_peta.size) pasang_peta(); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+/* Peta garis tanpa internet (cadangan) */
+function gambar_peta_garis({ poligon, titik, selesai = new Set(), tujuan = '', posisi = null, dekat = false, lebar = 360, tinggi = 330 }) {
   const acuan = titik[0] || { lat: poligon[0].ring[0][0][1], lon: poligon[0].ring[0][0][0] };
   const p = proyeksi(acuan.lat, acuan.lon);
   const t = titik.find(x => x.pu === tujuan);
