@@ -1,5 +1,5 @@
 // Naikkan angka versi bila file aplikasi diganti
-const VERSI = 'sampling-v7';
+const VERSI = 'sampling-v8';
 const BERKAS = ['./', 'index.html', 'kantor.html', 'gaya.css', 'config.js', 'umum.js', 'petugas.js', 'kantor.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSI).then(c => c.addAll(BERKAS)).then(() => c_logo()).then(() => c_peta()).then(() => self.skipWaiting())));
 function c_logo() { return caches.open(VERSI).then(c => c.add('logo.png')).catch(() => {}); }

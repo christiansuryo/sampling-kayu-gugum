@@ -266,6 +266,7 @@ el('kamera').onchange = async e => {
 };
 
 /* ---------- mulai ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let terakhirGambar = 0;
 navigator.geolocation?.watchPosition(p => {
   S.pos = { lat: p.coords.latitude, lon: p.coords.longitude, akurasi: p.coords.accuracy, saat: Date.now() };
@@ -279,6 +280,5 @@ addEventListener('online', () => sinkronkan()); addEventListener('offline', sega
   if (S.akun && aktif) { S.draf = await baca(aktif); if (S.draf) { S.jenis = S.draf.jenis; S.tujuan = S.draf.pu; } }
   buka(!S.akun ? 'masuk' : S.draf ? (S.draf.foto.some(f => f.tipe === 'awal') ? 'hitung' : 'titik') : 'beranda');
   navigator.storage?.persist?.();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   sinkronkan();
 })();

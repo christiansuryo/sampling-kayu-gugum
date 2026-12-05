@@ -1,1 +1,33 @@
-{"name":"Sampling Tanaman Kayu Gunung Gumitir","short_name":"Sampling Kayu","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#F7F6FD","theme_color":"#4B2BD6","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "name": "Sampling Tanaman Kayu Gunung Gumitir",
+ "short_name": "Sampling Kayu",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F7F6FD",
+ "theme_color": "#4B2BD6",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./",
+ "description": "Pencatatan sampling tanaman kayu jabon dan lamtoro, Kebun Gunung Gumitir",
+ "lang": "id",
+ "orientation": "portrait"
+}
