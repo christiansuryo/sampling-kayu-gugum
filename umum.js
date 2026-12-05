@@ -195,6 +195,7 @@ function pasang_satelit(wadah, { poligon, titik, selesai = new Set(), tujuan = '
   } else wadah.appendChild(p.node);
   const peta = p.peta;
   peta.invalidateSize({ animate: false });
+  wadah.insertAdjacentHTML('beforeend', html_mawar());
 
   const t = titik.find(x => x.pu === tujuan);
   const batas = [...poligon.flatMap(pg => pg.ring[0].map(c => [c[1], c[0]])), ...titik.map(x => [x.lat, x.lon])];
@@ -223,6 +224,9 @@ function pasang_satelit(wadah, { poligon, titik, selesai = new Set(), tujuan = '
       .on('click', () => pilih_titik(p.node.parentElement, x.pu)).addTo(p.lapis);
   });
   if (posisi) {
+    const a0 = arah_sekarang();
+    L.marker([posisi.lat, posisi.lon], { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: 'kerucut-hadap', iconSize: [120, 120],
+      html: `<svg viewBox="-60 -60 120 120" width="120" height="120" style="transform:rotate(${a0 ?? 0}deg);display:${a0 === null ? 'none' : 'block'}"><path d="M0 0 L-24 -52 A57 57 0 0 1 24 -52 Z" fill="#38BDF8" fill-opacity=".45"/></svg>` }) }).addTo(p.lapis);
     if (posisi.akurasi) L.circle([posisi.lat, posisi.lon], { radius: posisi.akurasi, color: '#38BDF8', weight: 1, fillOpacity: .18, interactive: false }).addTo(p.lapis);
     L.circleMarker([posisi.lat, posisi.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#0284C7', fillOpacity: 1, interactive: false }).addTo(p.lapis);
   }
@@ -230,6 +234,8 @@ function pasang_satelit(wadah, { poligon, titik, selesai = new Set(), tujuan = '
 
 (function siapkan_peta_satelit() {
   document.head.insertAdjacentHTML('beforeend', `<style>.wadah-peta{position:relative;z-index:0;isolation:isolate}div.peta{overflow:hidden}div.peta.leaflet-container{background:#334155}.leaflet-control-layers label{display:block;color:#17142B;font-size:12px;padding:3px 0}.leaflet-control-layers input{width:auto;min-height:0;padding:0;margin:0 6px 0 0}
+.mawar-kompas{position:absolute;right:8px;bottom:30px;width:64px;height:64px;z-index:900;pointer-events:none}.mawar-kompas svg{position:absolute;inset:0;width:100%;height:100%}.kerucut-hadap svg{display:block}
+.kartu-arah{background:#fff;border:1px solid #E3E0F0;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px}.kartu-arah.lurus{border:2px solid #4B2BD6}.kartu-arah svg{flex:none}
 .tanda-pu{display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid #4B2BD6;color:#17142B;font:800 11px system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.6)}
 .tanda-pu.sudah{background:#4B2BD6;color:#fff;border-color:#fff}.tanda-pu.pilih{background:#C2410C;color:#fff;border-color:#fff;font-size:13px}</style>`);
   const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', crossOrigin: 'anonymous', href: ALAMAT_LEAFLET + 'leaflet.css' });
@@ -240,6 +246,58 @@ function pasang_satelit(wadah, { poligon, titik, selesai = new Set(), tujuan = '
   js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
   document.head.append(css, js);
   new MutationObserver(() => { if (antrean_peta.size) pasang_peta(); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+/* ---------- kompas dan arah hadap ---------- */
+const ARAH = { sensor: null, gps: null, izin: '' };
+const NAMA_ARAH = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
+const nama_arah = d => NAMA_ARAH[Math.round(d / 45) % 8];
+function arah_dari(a, b) { const [x, y] = proyeksi(a.lat, a.lon).ke(b.lat, b.lon); return (Math.atan2(x, y) / RAD + 360) % 360; }
+// bila petugas berjalan, arah gerak GPS lebih stabil daripada sensor
+function arah_sekarang() { return ARAH.gps && Date.now() - ARAH.gps.saat < 4000 ? ARAH.gps.nilai : ARAH.sensor; }
+function html_mawar() {
+  const a = arah_sekarang();
+  return `<div class="mawar-kompas" aria-label="Kompas"><svg viewBox="-32 -32 64 64"><circle r="30" fill="#fff" fill-opacity=".92" stroke="#17142B" stroke-opacity=".3"/>
+  <path d="M0 -25 L5 -9 L-5 -9 Z" fill="#C2410C"/><path d="M0 25 L5 9 L-5 9 Z" fill="#888780"/>
+  <text y="-11" text-anchor="middle" font-size="10" font-weight="700" fill="#17142B" font-family="system-ui,sans-serif">U</text>
+  <text x="20" y="4" text-anchor="middle" font-size="9" fill="#444441" font-family="system-ui,sans-serif">T</text><text y="25" text-anchor="middle" font-size="9" fill="#444441" font-family="system-ui,sans-serif">S</text><text x="-20" y="4" text-anchor="middle" font-size="9" fill="#444441" font-family="system-ui,sans-serif">B</text></svg>
+  <svg class="tanda-hadap" viewBox="-32 -32 64 64" style="transform:rotate(${a ?? 0}deg);display:${a === null ? 'none' : 'block'}"><rect x="-3" y="-35" width="6" height="11" rx="1.5" fill="#0284C7" stroke="#fff"/></svg></div>`;
+}
+function kartu_arah(pos, t) {
+  if (!pos) return '';
+  const az = arah_dari(pos, t), perlu = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && ARAH.izin !== 'granted' && ARAH.sensor === null;
+  return `<div class="kartu-arah" id="kartuArah" data-az="${az.toFixed(1)}"><svg width="64" height="64" viewBox="-38 -38 76 76" aria-hidden="true"><circle r="35" fill="none" stroke="#C9C5DA"/><g id="panahArah" style="transform-origin:0 0"><path d="M0 -30 L16 -4 L6 -4 L6 24 L-6 24 L-6 -4 L-16 -4 Z" fill="#C2410C"/></g></svg>
+  <div style="flex:1;min-width:0"><div id="aksiArah" style="font-size:17px;font-weight:800">-</div><div id="rinciArah" class="kecil">-</div>${perlu ? '<button id="izinKompas" style="margin-top:6px;min-height:40px">Aktifkan kompas</button>' : ''}</div></div>`;
+}
+function perbarui_arah() {
+  const a = arah_sekarang();
+  document.querySelectorAll('.tanda-hadap').forEach(e => { e.style.display = a === null ? 'none' : 'block'; e.style.transform = `rotate(${a ?? 0}deg)`; });
+  document.querySelectorAll('.kerucut-hadap svg').forEach(e => { e.style.display = a === null ? 'none' : 'block'; e.style.transform = `rotate(${a ?? 0}deg)`; });
+  const k = document.getElementById('kartuArah'); if (!k) return;
+  if (ARAH.sensor !== null || ARAH.gps) document.getElementById('izinKompas')?.remove();
+  const az = Number(k.dataset.az), rel = a === null ? az : ((az - a + 540) % 360) - 180, abs = Math.abs(rel);
+  document.getElementById('panahArah').style.transform = `rotate(${rel}deg)`;
+  document.getElementById('aksiArah').textContent = a === null ? 'Menuju ' + nama_arah(az) : abs < 15 ? 'Lurus, ikuti arah ini' : (rel > 0 ? 'Putar ke kanan ' : 'Putar ke kiri ') + Math.round(abs) + '°';
+  document.getElementById('rinciArah').textContent = a === null ? 'Sensor arah belum terbaca' : 'Menghadap ' + nama_arah(a) + ' · tujuan ke ' + nama_arah(az);
+  k.classList.toggle('lurus', a !== null && abs < 15);
+}
+(function siapkan_kompas() {
+  const terima = e => {
+    let d = null;
+    if (typeof e.webkitCompassHeading === 'number') d = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === 'number') d = 360 - e.alpha;
+    if (d === null || isNaN(d)) return;
+    d = (d + (screen.orientation?.angle || 0) + 360) % 360;
+    if (ARAH.sensor !== null) { const s = ((d - ARAH.sensor + 540) % 360) - 180; d = (ARAH.sensor + s * .3 + 360) % 360; } // haluskan getaran
+    ARAH.sensor = d; perbarui_arah();
+  };
+  addEventListener('deviceorientationabsolute', terima, true);
+  addEventListener('deviceorientation', terima, true);
+  document.addEventListener('click', e => {
+    if (e.target.id !== 'izinKompas') return;
+    DeviceOrientationEvent.requestPermission().then(r => { ARAH.izin = r; if (typeof gambar === 'function') gambar(); }).catch(() => {});
+  });
+  setInterval(perbarui_arah, 1000);
 })();
 
 /* Peta garis tanpa internet (cadangan) */

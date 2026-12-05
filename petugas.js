@@ -113,11 +113,13 @@ function layar_beranda(m) {
     ${poli.length ? gambar_peta({ poligon: poli, titik: daftar, selesai, tujuan: S.tujuan, posisi: S.pos, dekat: S.dekat }) : '<div class="kartu">Belum ada peta untuk jenis ini.</div>'}
     <div class="baris"><span class="kecil">● Selesai ○ Belum · Jingga: tujuan · Biru muda: Anda</span><button id="zoom">${S.dekat ? 'Seluruh areal' : 'Perbesar sekitar saya'}</button></div>
     ${t ? `<div class="kartu baris"><div><span class="besar">PU ${esc(t.pu)}</span><div class="kecil">${selesai.has(t.pu) ? 'Sudah diperiksa' : 'Belum diperiksa'} · ketuk titik lain untuk ganti</div></div><div style="text-align:right">${S.pos ? `<span class="besar">${angka(jarak_meter(S.pos, t))} m</span><div class="kecil">arah ${arah_mata_angin(S.pos, t)}</div>` : '<div class="kecil">Menunggu GPS…</div>'}</div></div>
+    ${kartu_arah(S.pos, t)}
     <button class="utama" id="menuju">Menuju PU ${esc(t.pu)}</button>` : '<div class="info">Semua PU jenis ini sudah diperiksa.</div>'}` + akun;
     m.querySelectorAll('[data-jenis]').forEach(b => b.onclick = () => { S.jenis = b.dataset.jenis; S.tujuan = ''; S.manual = false; gambar(); });
     m.querySelectorAll('[data-pu]').forEach(g => g.onclick = () => { S.tujuan = g.dataset.pu; S.manual = true; gambar(); });
     el('zoom').onclick = () => { if (!S.pos) return pesan('Menunggu GPS'); S.dekat = !S.dekat; gambar(); };
     if (t) el('menuju').onclick = () => mulai_pu(t);
+    perbarui_arah();
   }
   el('kirim').onclick = () => sinkronkan(true);
   el('ganti').onclick = () => buka('masuk');
@@ -138,6 +140,7 @@ function layar_titik(m) {
   if (ketik) { el('jarak').textContent = jarak === null ? '-' : angka(jarak) + ' m'; return; }
   m.innerHTML = `<b>Datangi titik awal, pasang tali, lalu foto</b>
   ${gambar_peta({ poligon: S.data.periode.poligon.filter(p => p.jenis === d.jenis), titik: [t], tujuan: t.pu, posisi: S.pos, dekat: !!S.pos, tinggi: 250 })}
+  ${kartu_arah(S.pos, t)}
   <div class="kartu baris"><div><div class="kecil">Jarak ke titik</div><span class="besar" id="jarak">${jarak === null ? '-' : angka(jarak) + ' m'}</span></div><div><div class="kecil">Akurasi GPS</div><span class="besar">${S.pos ? '±' + angka(S.pos.akurasi) + ' m' : '-'}</span></div></div>
   <div class="kartu">1. Pancang tongkat 1 di titik awal (½ jarak tanam di luar lubang pertama)<br>2. Sisi <b>${s.lebar} m</b> searah baris, arah kompas <b>${angka(t.azimut)}°</b><br>3. Sisi <b>${s.panjang} m</b> ke arah <b>${angka((t.azimut + 90) % 360)}°</b><br>4. Cek diagonal <b>${s.diagonal} m</b> (jarak datar)<br>Isi petak ±<b>${s.lubang} lubang</b> (${s.jarak})</div>
   <button class="utama" id="awal" ${boleh || d.gpsManual ? '' : 'disabled'}>Tali terpasang, ambil foto awal</button>
@@ -148,6 +151,7 @@ function layar_titik(m) {
   if (el('manual')) el('manual').onclick = () => { d.gpsManual = true; simpan_draf(); gambar(); };
   if (el('alasan')) el('alasan').oninput = e => { d.alasan = e.target.value; simpan_draf(); };
   el('balik').onclick = ke_beranda;
+  perbarui_arah();
 }
 const foto_tipe = t => S.draf.foto.filter(f => f.tipe === t);
 const total_lubang = () => KONDISI.reduce((n, [k]) => n + S.draf.jumlah[k], 0);
@@ -265,6 +269,7 @@ el('kamera').onchange = async e => {
 let terakhirGambar = 0;
 navigator.geolocation?.watchPosition(p => {
   S.pos = { lat: p.coords.latitude, lon: p.coords.longitude, akurasi: p.coords.accuracy, saat: Date.now() };
+  if (p.coords.speed > 1 && Number.isFinite(p.coords.heading)) ARAH.gps = { nilai: p.coords.heading, saat: Date.now() };
   if ((S.layar === 'beranda' || S.layar === 'titik') && Date.now() - terakhirGambar > 2000) { terakhirGambar = Date.now(); gambar(); }
 }, () => pesan('GPS belum bisa dibaca. Aktifkan lokasi dan izinkan aksesnya.'), { enableHighAccuracy: true, maximumAge: 2000 });
 addEventListener('online', () => sinkronkan()); addEventListener('offline', segarkan);
